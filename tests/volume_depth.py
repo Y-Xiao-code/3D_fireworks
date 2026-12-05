@@ -4,17 +4,17 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root))
 import main,numpy as np,pygame
 from fireworks.night_sky import NightSkyRenderer
-sys.argv=['main.py','--scenario','night','--fixed'];app=main.App(main.parse());r=app.renderer;c=app.ctx
+width=sys.argv[1] if len(sys.argv)>1 else '1920';sys.argv=['main.py','--scenario','night','--fixed','--width',width,'--height',str(int(width)*9//16)];app=main.App(main.parse());r=app.renderer;c=app.ctx
 out=root/'captures/night_volume';out.mkdir(parents=True,exist_ok=True)
 def frame(volumes,lights=None):
     r.render(volumes,0,lights);c.finish();return np.frombuffer(r.pixels(),dtype='u1').reshape(app.h,app.w,3).copy()
 replica=NightSkyRenderer(c,app.w,app.h,app.cfg);assert np.array_equal(replica.stars,r.night_sky.stars);replica.release()
-clear=frame([]);r.capture(out/'night.png');mask=np.ones(clear.shape[:2],bool);mask[app.h-270:app.h-50,1480:1800]=False
+clear=frame([]);r.capture(out/'night.png');mask=np.ones(clear.shape[:2],bool);mx=int(app.cfg['moon_position'][0]*app.w);my=int((1-app.cfg['moon_position'][1])*app.h);radius=int(app.cfg['moon_size_ratio']*app.h*.5);mask[my-radius-10:my+radius+11,mx-radius-10:mx+radius+11]=False
 assert clear[mask].max()>100
 def at_screen(x,y,z=0):
     v=np.array((x*2-1,y*2-1,0,1))@np.linalg.inv(np.asarray(r.vp));v=v[:3]/v[3];eye=np.array((0,12,65));return eye+(v-eye)*((z-eye[2])/(v[2]-eye[2]))
-center=at_screen(.85,.85);fog=np.array([[*center,7,7,7,.9,.9,.9,2.,1.,42]],'f4')
-covered=frame(fog);r.capture(out/'moon_occluded.png');roi=(slice(app.h-205,app.h-120),slice(1590,1675))
+center=at_screen(app.cfg['moon_position'][0],1-app.cfg['moon_position'][1]);fog=np.array([[*center,7,7,7,.9,.9,.9,2.,1.,42]],'f4')
+covered=frame(fog);r.capture(out/'moon_occluded.png');roi=(slice(my-radius//2,my+radius//2+1),slice(mx-radius//2,mx+radius//2+1))
 ratio=float(covered[roi].mean()/clear[roi].mean());assert ratio<.65,ratio
 restored=frame([]);assert np.array_equal(restored,clear)
 star=r.night_sky.stars[np.argmax(r.night_sky.stars[:,3:6].sum(1))];sx,sy=star[:2];center=at_screen(sx,sy);fog[0,:3]=center;star_clear=frame([]);star_fog=frame(fog)
@@ -35,6 +35,6 @@ smoke=app.smoke_system;smoke.emit((0,25,0),1,(3,1,2));
 for _ in range(720):smoke.update(1/120)
 old=smoke.packed();assert len(old)>0;dim=frame(old,smoke.packed_lights());
 smoke.emit((2,26,1),.85,(.2,1,4),clusters=[{'velocity':[0,0,0],'color':[.2,1,4]}]);lit=frame(old,smoke.packed_lights());
-gain=int(lit.sum(dtype='i8')-dim.sum(dtype='i8'));assert gain>1000,gain
-result={'moon_transmitted_mean_ratio':ratio,'star_transmitted_patch_ratio':star_ratio,'foreground_core_ratio':front_ratio,'rear_core_ratio':rear_ratio,'sky_restored_exactly':True,'residual_volumes_at_6s':len(old),'later_light_added_display_energy':gain}
+gain=int(lit.sum(dtype='i8')-dim.sum(dtype='i8'));assert gain>1000*app.w*app.h/(1920*1080),gain
+result={'resolution':[app.w,app.h],'moon_transmitted_mean_ratio':ratio,'star_transmitted_patch_ratio':star_ratio,'foreground_core_ratio':front_ratio,'rear_core_ratio':rear_ratio,'sky_restored_exactly':True,'residual_volumes_at_6s':len(old),'later_light_added_display_energy':gain}
 (root/'reports/volume_depth_checks.json').write_text(json.dumps(result,indent=2),'utf8');print('PASS',json.dumps(result),flush=True);pygame.quit()

@@ -27,7 +27,7 @@ class FireworkSmokeSystem:
         p=q[:,:3]*.21;s=s*.1;turbulence=np.column_stack((np.cos(p[:,1]+t*.31+s)-np.cos(p[:,2]+t*.27+s),np.cos(p[:,2]+t*.27+s)-np.cos(p[:,0]+t*.23+s),np.cos(p[:,0]+t*.23+s)-np.cos(p[:,1]+t*.31+s)))*self.cfg.get('smoke_turbulence_strength',.18)
         q[:,3:6]+=turbulence*dt;q[:,4]+=q[:,12]*np.exp(-t*.18)*dt*self.cfg.get('smoke_buoyancy',.32);q[:,3:6]*=np.exp(-.18*dt)
         q[:,:3]+=q[:,3:6]*dt+np.asarray(self.cfg.get('smoke_wind',(.16,0,.035)))*dt;q[:,6:9]+=q[:,17:20]*dt/(1+t[:,None]*.4);self.a[ids]=q;self.lights[:,6]+=dt;self.last_peak=max(self.last_peak,len(ids))
-        self.light_velocity[:,1]-=4.7*dt;self.light_velocity*=np.exp(-.23*dt);self.lights[:,:3]+=self.light_velocity*dt
+        self.light_velocity[:,1]-=4.7*self.cfg.get('gravity_multiplier',.65)*dt;self.light_velocity*=np.exp(-.23*self.cfg.get('particle_drag_multiplier',.8)*dt);self.lights[:,:3]+=self.light_velocity*dt
     def packed(self,lod=0):
         ids=np.flatnonzero(self.a[:,9]<self.a[:,10])
         if not len(ids):return np.empty((0,12),'f4')

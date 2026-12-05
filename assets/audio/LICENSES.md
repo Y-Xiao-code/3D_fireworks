@@ -17,6 +17,17 @@ CC0 license: https://creativecommons.org/publicdomain/zero/1.0/ . The archival r
 
 Offline QA uses YAMNet audio-event tagging on the chosen clips and final mix to screen speech, cheering, screaming, crowd and applause. Automated scores alone do not prove absence. The user subsequently listened to the 21.415-second concatenation of all 11 exact active clips and explicitly answered "未听到人声" (no voices heard). library.json records that human review, scoped to the current SHA256-identified clips. It does not cover retired recordings or previously exported videos. Rebuilding different clip bytes invalidates the review. The classifier is an internal QA tool, not a runtime dependency.
 
+## Micro-crackling excerpts (current incremental update)
+
+The runtime additionally selects 16 distinct 180 ms attack windows from the two
+existing SHA256-approved real `crackle` recordings. No new recording was fetched.
+Each excerpt retains its source asset path, zero-based start sample and frame
+count in audio event logs. Two-millisecond attack and ten-millisecond release
+fades avoid crop clicks. Existing small pitch variations and spatial mixing are
+applied afterwards. These excerpts inherit the source CC0 license and are not
+synthetic explosions. The previous human review covers the exact original clips;
+it is not a new listening approval of this update's final mix.
+
 ## Historical source notice (not active)
 
 Source: https://commons.wikimedia.org/wiki/File:Fireworks.ogg

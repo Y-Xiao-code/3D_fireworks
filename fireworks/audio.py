@@ -21,6 +21,18 @@ class AudioSystem:
                     if f.getframerate()!=48000 or f.getsampwidth()!=2 or f.getnchannels()!=2:raise ValueError('Audio must be PCM16 48k stereo: '+str(path))
                     self.samples[category].append(np.frombuffer(f.readframes(f.getnframes()),'<i2').reshape(-1,2).astype('f4')/32768)
                     self.source_files[category].append(entry['file'])
+        # Derive transient windows only from already audited real crackle recordings.
+        # No explosion recording or synthesized signal is used for micro crackles.
+        self.samples['crackle_micro']=[];self.source_files['crackle_micro']=[];self.micro_excerpts=[]
+        for source_index,s in enumerate(self.samples['crackle']):
+            block=240;n=len(s)//block;power=np.mean(s[:n*block].reshape(n,block,2)**2,axis=(1,2));rise=np.maximum(0,power-np.roll(power,2));picked=[]
+            for candidate in np.argsort(rise)[::-1]:
+                onset=int(candidate)*block
+                if onset<480 or onset>len(s)-9600 or any(abs(onset-p)<7200 for p in picked):continue
+                picked.append(onset);clip=s[onset-480:onset+8160].copy();clip[:96]*=np.linspace(0,1,96,dtype='f4')[:,None];clip[-480:]*=np.linspace(1,0,480,dtype='f4')[:,None]
+                self.samples['crackle_micro'].append(clip);self.source_files['crackle_micro'].append(self.source_files['crackle'][source_index])
+                self.micro_excerpts.append({'asset':self.source_files['crackle'][source_index],'start_sample':onset-480,'frames':len(clip)})
+                if len(picked)>=8:break
         # Prepare pitch variants before playback, keeping resampling out of explosion frames.
         for category,pool in self.samples.items():
             variants=[]
@@ -55,7 +67,10 @@ class AudioSystem:
             sample=sample[:int(self.rate*self.rng.uniform(.65,.95))].copy();fade=min(720,len(sample));sample[-fade:]*=np.linspace(1,0,fade)[:,None]
         sample*=np.array((np.sqrt((1-pan)/2),np.sqrt((1+pan)/2)))*volume
         self.events.append((time+delay,sample));self.events.sort(key=lambda e:e[0])
-        if len(self.log)<2048:self.log.append({'visual_time':time,'audible_time':time+delay,'category':category,'flavor':flavor,'recording_index':original,'asset':self.source_files[category][original],'library_version':self.library_version,'pitch_variant':variant,'center':xyz.tolist(),'gain':volume})
+        if len(self.log)<2048:
+            entry={'visual_time':time,'audible_time':time+delay,'category':category,'flavor':flavor,'recording_index':original,'asset':self.source_files[category][original],'library_version':self.library_version,'pitch_variant':variant,'center':xyz.tolist(),'gain':volume}
+            if category=='crackle_micro':entry['excerpt']=self.micro_excerpts[original]
+            self.log.append(entry)
     @staticmethod
     def device_channels(stereo,channels):
         """Map the stereo master to SDL's actual speaker layout, not voice count."""

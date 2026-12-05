@@ -2,7 +2,7 @@
 from dataclasses import dataclass,replace
 import numpy as np
 
-TYPES=('sphere','chrysanthemum','layered','secondary','strobe','multicolor','cascading_burst')
+TYPES=('sphere','chrysanthemum','layered','strobe','multicolor','crackling')
 COLORS=((5.,2.8,.65),(4.,3.8,3.4),(4.,.15,.06),(3.2,.45,.8),(1.2,.2,3.),(.18,.8,3.5),(.25,2.8,.35))
 
 @dataclass
@@ -46,8 +46,9 @@ class FireworkShowController:
         from .generator import PALETTES
         duration=cue.flight_duration or float(self.rng.uniform(*self._range('flight_duration_range',(.8,1.8))))
         target=np.asarray(cue.center,dtype=float)
+        duration/=self.cfg.get('launch_speed_multiplier',.8)
         start=np.asarray(cue.start if cue.start is not None else (np.clip(target[0]+self.rng.uniform(-8,8),-34,34),self.rng.uniform(-15,-12),target[2]+self.rng.uniform(-4,6)))
-        acceleration=np.array((0,-4.7,0));velocity=(target-start-.5*acceleration*duration*duration)/duration
+        acceleration=np.array((0,-4.7*self.cfg.get('gravity_multiplier',.65),0));velocity=(target-start-.5*acceleration*duration*duration)/duration
         palettes=tuple(PALETTES)
         return replace(cue,start=tuple(start),velocity=tuple(velocity),flight_duration=duration,palette=cue.palette or str(self.rng.choice(palettes)),drift=cue.drift or (float(self.rng.uniform(-.25,.25)),0.,float(self.rng.uniform(-.2,.2))))
     def enqueue(self,cues):
@@ -55,14 +56,14 @@ class FireworkShowController:
         for cue in cues[:max(0,32-len(self.cues))]:self.cues.append(self.prepare(cue))
         self.cues.sort(key=lambda c:c.time)
     def _candidate(self):
-        weights=self.cfg.get('show_weights',{'normal':.7,'cascading':.3});p=np.array([weights.get(k,0) for k in ('normal','cascading')],float);p=np.maximum(p,0);p=p/p.sum() if p.sum() else np.array((1.,0.))
-        category=str(self.rng.choice(('normal','cascading'),p=p))
+        weights=self.cfg.get('show_weights',{'normal':.7,'crackling':.3});p=np.array([weights.get('normal',.7),weights.get('crackling',weights.get('cascading',.3))],float);p=np.maximum(p,0);p=p/p.sum() if p.sum() else np.array((1.,0.))
+        category=str(self.rng.choice(('normal','crackling'),p=p))
         if self.time<self.cfg.get('opening_seconds',10.) and self.time>3:
-            absent=[k for k in ('cascading',) if k not in self.seen and weights.get(k,0)>0]
+            absent=[k for k in ('crackling',) if k not in self.seen and p[1]>0]
             if absent:category=absent[0]
-        if category=='cascading' and self.time-self.last_cascade>=self.cfg.get('cascade_spacing',3.):style='cascading_burst'
+        if category=='crackling' and self.time-self.last_cascade>=self.cfg.get('crackle_shell_spacing',self.cfg.get('cascade_spacing',3.)):style='crackling'
         else:
-            normal=('sphere','chrysanthemum','layered','multicolor','strobe','secondary')
+            normal=('sphere','chrysanthemum','layered','multicolor','strobe','sphere')
             style=str(self.rng.choice(normal))
         lane=int(self.rng.choice([i for i in range(5) if i!=self.last_lane]));self.last_lane=lane
         duration=float(self.rng.uniform(*self._range('flight_duration_range',(.8,1.8))))
@@ -95,7 +96,7 @@ class FireworkShowController:
         if queued:self.cues.pop(0)
         else:self.pending=None
         self.last_time=self.time;self.next_time=self.time+self._interval(self.time);self.recent=(self.recent+[cue])[-64:]
-        if cue.style=='cascading_burst':self.last_cascade=self.time;self.seen.add('cascading')
+        if cue.style=='crackling':self.last_cascade=self.time;self.seen.add('crackling')
         else:self.seen.add('normal')
         if len(self.log)<2048:self.log.append({'id':cue.identifier,'time':cue.time,'start':list(cue.start),'center':list(cue.center),'velocity':list(cue.velocity),'duration':cue.flight_duration,'expected_burst_time':cue.time+cue.flight_duration,'style':cue.style,'scale':cue.scale,'palette':cue.palette,'audio_event':cue.audio_event})
         return [cue]
@@ -103,6 +104,6 @@ class FireworkShowController:
         cues=[];time=self.time
         for i,x in enumerate((-27,-14,0,14,27)):
             if i:time+=float(self.rng.uniform(*self._range('opening_launch_interval',(.15,.65))))
-            style='cascading_burst' if i==2 and self.rng.random()<self.cfg.get('climax_cascade_probability',.45) else 'layered'
+            style='crackling' if i==2 and self.rng.random()<self.cfg.get('climax_crackle_probability',.45) else 'layered'
             cues.append(Cue(time,style,(x,28+(i%2)*4,-i*2),i%7,.85))
         return cues

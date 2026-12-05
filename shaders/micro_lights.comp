@@ -1,0 +1,9 @@
+#version 430
+layout(local_size_x=8) in;
+struct Particle{vec4 p;vec4 v;vec4 c;vec4 m;};layout(std430,binding=6) readonly buffer MicroParticles{Particle micro[];};
+struct Light{vec4 position;vec4 color;};layout(std430,binding=9) buffer FlashLights{Light flashes[];};uniform int groups;uniform int group_stride;
+void main(){int bin=int(gl_GlobalInvocationID.x);if(bin>=8)return;vec3 position=vec3(0),color=vec3(0);float weight=0.;
+ for(int i=0;i<groups;i++){Particle q=micro[i*group_stride];if(q.v.w<=0.||q.p.w>=q.v.w)continue;int b=clamp(int((q.p.x+40.)/20.),0,3)+4*int(q.p.y>22.);if(b!=bin)continue;
+  float e=pow(max(0.,1.-q.p.w/q.v.w),2.);position+=q.p.xyz*e;color+=q.c.rgb*e;weight+=e;
+ }flashes[bin].position=vec4(position/max(.001,weight),min(.7,weight*.035));flashes[bin].color=vec4(color/max(.001,weight),0);
+}

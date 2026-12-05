@@ -5,6 +5,7 @@ flat in float footprint;
 uniform int steps;uniform float extinction;uniform float scattering;uniform float shadow_strength;uniform float light_intensity;uniform int light_count;
 uniform float fog_near;uniform float fog_spacing;
 struct Light{vec4 position;vec4 color;};layout(std430,binding=4) readonly buffer Lights{Light lights[];};
+layout(std430,binding=9) readonly buffer FlashLights{Light flashes[];};
 layout(location=0) out vec4 fragColor;layout(location=1) out vec4 optical0;layout(location=2) out vec4 optical1;layout(location=3) out vec4 optical2;layout(location=4) out vec4 optical3;layout(location=5) out vec4 optical4;layout(location=6) out vec4 optical5;
 layout(location=7) out vec2 depthMoment;
 vec3 incident(vec3 point,vec3 p,vec3 ray){
@@ -16,7 +17,9 @@ vec3 incident(vec3 point,vec3 p,vec3 ray){
   float shadow=exp(-optical*shadow_strength);float mu=dot(dir,-ray);float phase=.65+.35*pow(max(0.,mu),2.);
   vec3 hue=mix(vec3(dot(l.color.rgb,vec3(.2126,.7152,.0722))),l.color.rgb,.38);
   sum+=hue*l.position.w/(1.+d2*.035)*shadow*phase*light_intensity;
- }return sum*color*scattering;
+ }
+ for(int k=0;k<8;k++){Light l=flashes[k];if(l.position.w<.0001)continue;vec3 delta=l.position.xyz-point;float d2=dot(delta,delta);sum+=l.color.rgb*l.position.w/(1.+d2*.35)*exp(-opacity*extinction*.4)*.15;}
+ return sum*color*scattering;
 }
 void main(){vec3 eye=vec3(0,12,65);vec3 ray=normalize(world-eye);vec3 o=(eye-center)/axes,d=ray/axes;float A=dot(d,d),B=dot(o,d),C=dot(o,o)-1.69;float disc=B*B-A*C;
  if(disc<=0.)discard;float start=max(0.,(-B-sqrt(disc))/A),finish=(-B+sqrt(disc))/A;

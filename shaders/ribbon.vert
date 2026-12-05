@@ -12,6 +12,8 @@ void main(){int id=gl_InstanceID/(samples-1)*stride;int segment=gl_InstanceID%(s
  bool end=(gl_VertexID>=2);float side=(gl_VertexID%2==0)?-1.:1.;float age=float(segment+(end?1:0))/float(samples-1);
  float tail=pow(1.-age,2.2);float burn=pow(max(0.,1.-q.p.w/max(.01,q.v.w)),.7);
  vec4 p=end?p1:p0;float width=mix(.55,1.35,tail)*q.m.x/.075;p.xy+=normal*side*width/resolution*p.w;
+ // Subpixel overlap seals MSAA cracks between separately rasterized history segments.
+ p.xy+=(end?1.:-1.)*d/max(len,.001)*min(.45,len*.12)/resolution*p.w;
  world_position=end?a1.xyz:a0.xyz;gl_Position=p;crossline=side;color=mix(q.c.rgb,cooling[id].rgb,clamp(q.p.w/max(.01,q.v.w)*.7+age*.2,0.,1.));alpha=tail*burn*(end?a1.w:a0.w)*1.8;
  if(a0.w<=0.||a1.w<=0.||len>150.||q.p.w<.025||q.p.w>q.v.w+.6||float(segment+1)/60.>q.p.w)alpha=0.;
 }
