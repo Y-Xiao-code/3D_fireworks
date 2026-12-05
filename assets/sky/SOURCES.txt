@@ -1,0 +1,10 @@
+Moon albedo: lroc_color_2k.jpg (2048 x 1024), original downloaded bytes.
+NASA Scientific Visualization Studio, CGI Moon Kit, ID 4720.
+Source: https://svs.gsfc.nasa.gov/4720/
+Asset: https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg
+Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio.
+LROC camera-team mosaic data; visualization Ernie Wright; science Noah Petro.
+SVS public-domain policy: https://svs.gsfc.nasa.gov/help/ (Can I use your visualizations?).
+No third-party restriction is listed for this image on the source page.
+Fixed, front-lit lunar disc sampled from the real LRO mosaic.
+An albedo reconstruction, not a single full-Moon photograph.

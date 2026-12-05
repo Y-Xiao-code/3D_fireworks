@@ -1,0 +1,16 @@
+#version 430
+layout(local_size_x=256) in;
+struct Particle{vec4 p;vec4 v;vec4 c;vec4 m;};
+layout(std430,binding=0) buffer Particles{Particle a[];};
+layout(std430,binding=1) buffer History{vec4 h[];};
+layout(std430,binding=2) buffer Embers{Particle ember[];};
+uniform float dt;uniform int capacity;uniform int head;uniform int record;uniform int tick;
+void main(){uint i=gl_GlobalInvocationID.x;if(i>=capacity)return;Particle q=a[i];
+ if(q.p.w<q.v.w+.65){q.p.w+=dt;q.v.xyz+=vec3(.035,-4.7,.012)*dt;q.v.xyz*=exp(-q.c.w*dt);q.p.xyz+=q.v.xyz*dt;a[i]=q;}
+ if(record==1){float t=q.p.w/max(.01,q.v.w);float e=pow(max(0.,1.-t),1.15);if(q.p.w>=q.v.w)e=0.;h[head*capacity+i]=vec4(q.p.xyz,e);}
+ Particle s=ember[i];
+ if(s.p.w<s.v.w){s.p.w+=dt;s.v.xyz+=vec3(0,-4.7,0)*dt;s.v.xyz*=exp(-.35*dt);s.p.xyz+=s.v.xyz*dt;}
+ float random=fract(sin(q.m.y+float(tick)*17.13)*43758.5453);
+ if(q.m.z==0.&&q.p.w>.35&&q.p.w<q.v.w*.75&&random<dt*.12&&s.p.w>=s.v.w){s.p=vec4(q.p.xyz,0);s.v=vec4(q.v.xyz*.3+vec3(sin(q.m.y),cos(q.m.y),sin(q.m.y*2.))*.4,.55);s.c=vec4(q.c.rgb*.5,.35);s.m=vec4(.03,q.m.y,7,0);}
+ ember[i]=s;
+}

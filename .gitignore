@@ -1,0 +1,39 @@
+# Installed environments and platform dependencies
+/.venv/
+/venv/
+/vendor/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated captures, benchmarks, exports and development snapshots
+/captures/
+/reports/
+/work/
+/outputs/
+/build/
+/dist/
+*.log
+*.tmp
+*.bak
+*.egg-info/
+/fireworks_gpu_test.exe
+
+# Local editor / operating-system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local credentials must never enter project history
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+secrets*.json
